@@ -1,1 +1,23 @@
-wheel
+name: download-wheels
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download wheels
+        run: |
+          pip download --only-binary=:all: \
+            --platform manylinux2014_x86_64 --platform manylinux_2_17_x86_64 \
+            --python-version 3.12 --implementation cp --abi cp312 \
+            -d vb_wheels \
+            setuptools wheel "python-dotenv>=1.0" "pydantic>=2.0" "pyyaml>=6.0" "markdownify>=0.14"
+          tar czf vb_wheels.tar.gz vb_wheels
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create wheels-${{ github.run_id }} vb_wheels.tar.gz -R ${{ github.repository }}
